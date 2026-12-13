@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Network } from "vis-network/peer/esm/vis-network";
 import "vis-network/styles/vis-network.css";
@@ -113,7 +113,7 @@ function DataForm() {
     }
   };
 
-  const generateGraphData = () => {
+  const generateGraphData = useCallback(() => {
     const visNodes = nodes.map((node, index) => ({
       id: node,
       label: node,
@@ -146,7 +146,7 @@ function DataForm() {
       }
     }
     return { nodes: visNodes, edges: visEdges };
-  };
+  }, [nodes, fontFamily, nodeColor, nodeSize, graphData, flows, residualGraph, edgeColor, edgeWidth, showArrows]);
 
   useEffect(() => {
     if (!networkRef.current) return undefined;
@@ -194,16 +194,11 @@ function DataForm() {
       }
     };
   }, [
-    graphData,
-    nodes,
+    generateGraphData,
+    fontFamily,
     nodeColor,
     nodeSize,
-    edgeColor,
-    edgeWidth,
     showArrows,
-    fontFamily,
-    residualGraph,
-    flows,
   ]);
 
   return (
