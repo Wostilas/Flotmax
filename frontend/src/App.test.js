@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import { render, screen } from "@testing-library/react";
+import App from "./App";
 
-test('renders learn react link', () => {
+test("renders the Flotmax max-flow workspace", () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /calcul du flot maximal/i })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /matrice des capacités/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /calculer le flot maximal/i })).toBeInTheDocument();
 });
