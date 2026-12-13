@@ -43,8 +43,17 @@ Le frontend utilise par défaut `http://127.0.0.1:8000`. Pour changer l'URL de l
 ## Tests backend
 
 ```powershell
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m pytest -q
+```
+
+## Application desktop historique (facultatif)
+
+Le fichier racine `main.py` correspond à l'ancienne interface Tkinter. Ses dépendances sont séparées afin de ne pas alourdir le déploiement Web :
+
+```powershell
+pip install -r requirements-desktop.txt
+python main.py
 ```
 
 ## Déploiement Render
