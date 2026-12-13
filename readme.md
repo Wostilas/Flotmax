@@ -1,101 +1,104 @@
-# Flotmax - Guide de démarrage
+# Flotmax
 
-Ce document explique comment démarrer l'environnement backend (FastAPI) et frontend (React) du projet Flotmax.
+Application pédagogique de recherche opérationnelle permettant de saisir un graphe orienté, de calculer son flot maximal avec l'algorithme d'Edmonds-Karp (Ford-Fulkerson avec recherche BFS), puis de visualiser les chemins augmentants.
 
----
+## Architecture
 
-## ✅ Prérequis
+- **Backend** : Python 3.12, FastAPI, Pydantic et Uvicorn.
+- **Frontend** : React, Axios et Vis Network.
+- **Calcul** : matrice de capacités en mémoire ; aucune base de données n'est nécessaire pour le périmètre actuel.
 
-- Python 3.x installé
-- Environnement virtuel Python (`venv`)
-- Node.js et npm installés (pour le frontend)
-- Uvicorn installé (`pip install uvicorn`)
+## Prérequis
 
----
+- Python 3.11 ou 3.12
+- Node.js 20 ou plus récent et npm
 
-## ⚙️ 1. Activation de l’environnement virtuel Python
+## Lancement local (Windows PowerShell)
 
-```bash
-cd C:\Users\Wost\flotmax\venv\Scripts
-activate
+Depuis la racine du dépôt :
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+uvicorn main_fastapi:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Une fois activé, tu verras `(venv)` dans le terminal.
+Dans un second terminal :
 
----
-
-## 📁 2. Retour à la racine du projet
-
-```bash
-cd ../../
-```
-
----
-
-## 🚀 3. Lancer le backend FastAPI
-
-```bash
-uvicorn main_fastapi:app --reload
-```
-
-- `main_fastapi` : nom du fichier Python (sans `.py`)
-- `app` : nom de l'instance FastAPI dans ce fichier
-- `--reload` : permet de recharger automatiquement le serveur lors de changements de code
-
-Accès : [http://127.0.0.1:8000](http://127.0.0.1:8000)
-
----
-
-## 🌐 4. Lancer le frontend React
-
-Dans **un nouveau terminal**, lance :
-
-```bash
-cd C:\Users\Wost\flotmax\frontend
+```powershell
+cd frontend
+npm ci
 npm start
 ```
 
-⚠️ Si le dossier `frontend` n’existe pas, crée-le ou vérifie son emplacement.
+Le frontend utilise par défaut `http://127.0.0.1:8000`. Pour changer l'URL de l'API en local, créer `frontend/.env.local` à partir de `frontend/.env.example`.
 
----
+- Interface : http://localhost:3000
+- API : http://127.0.0.1:8000
+- Documentation interactive : http://127.0.0.1:8000/docs
+- Vérification de santé : http://127.0.0.1:8000/health
 
-## 🧪 Résumé des commandes
+## Tests backend
 
-```bash
-# Terminal 1 : Backend
-    cd C:\Users\Wost\flotmax\venv\Scripts
-    activate
-    cd ../../
-ou
-    cd C:\Users\Wost\flotmax
-    venv\Scripts\activate
-
-uvicorn main_fastapi:app --reload
-
-# Terminal 2 : Frontend
-cd C:\Users\Wost\flotmax\frontend
-npm start
+```powershell
+pip install -r requirements.txt
+pytest -q
 ```
 
----
+## Déploiement Render
 
-## 📌 Notes complémentaires
+Le fichier `render.yaml` déclare deux services :
 
-- Installe les dépendances Python si nécessaire :
+1. **flotmax-api** : Web Service Python, racine du dépôt.
+2. **flotmax-web** : Static Site React, répertoire racine `frontend`.
 
-  ```bash
-  pip install -r requirements.txt
-  ```
+### Déploiement Blueprint
 
-- Installe les dépendances React :
+1. Pousser le dépôt sur GitHub.
+2. Dans Render, choisir **New + → Blueprint**.
+3. Connecter le dépôt `Wostilas/Flotmax` et sélectionner la branche `main`.
+4. Render détectera `render.yaml` et proposera de créer les deux services.
+5. Vérifier les journaux de build des deux services.
+6. Tester `https://flotmax-api.onrender.com/health`, puis ouvrir l'URL du site statique.
 
-  ```bash
-  cd frontend
-  npm install
-  ```
+Le domaine du frontend est autorisé par la variable `CORS_ORIGINS` du backend. L'URL de l'API côté React est définie à la compilation par `REACT_APP_API_URL` dans le Blueprint.
 
----
+### Déploiement manuel
 
-## 📅 Dernière mise à jour : 03 juillet 2025
+Si les services sont créés séparément, configurer :
 
----
+**API (Web Service)**
+- Root Directory : laisser vide
+- Build Command : `pip install -r requirements.txt`
+- Start Command : `uvicorn main_fastapi:app --host 0.0.0.0 --port $PORT`
+- Health Check Path : `/health`
+- Variable `CORS_ORIGINS` : URL exacte du frontend, par exemple `https://flotmax-web.onrender.com`, éventuellement suivie des origines locales séparées par des virgules.
+
+**Frontend (Static Site)**
+- Root Directory : `frontend`
+- Build Command : `npm ci && npm run build`
+- Publish Directory : `build`
+- Variable de build `REACT_APP_API_URL` : URL publique de l'API, par exemple `https://flotmax-api.onrender.com`.
+
+## Contrat API
+
+`POST /process_data/`
+
+```json
+{
+  "graph": [[0, 5], [0, 0]],
+  "nodes": ["α", "ω"],
+  "source": "α",
+  "sink": "ω"
+}
+```
+
+La matrice doit être carrée, sa taille doit correspondre au nombre de sommets (2 à 100), les noms doivent être uniques et les capacités doivent être des nombres finis positifs ou nuls. La source et le puits doivent être distincts et présents dans la liste des sommets. Les entrées invalides sont rejetées avec HTTP 422.
+
+## Limites connues
+
+- Les graphes et résultats sont traités en mémoire ; aucune donnée n'est persistée.
+- Le service Render gratuit peut se mettre en veille après une période d'inactivité.
+- React Scripts 5 (Create React App) est conservé pour limiter l'ampleur de la migration ; une migration vers Vite pourra être planifiée séparément.
