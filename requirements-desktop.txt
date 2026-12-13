@@ -1,0 +1,5 @@
+# Optional dependencies for the legacy Tkinter desktop application in main.py
+-r requirements.txt
+networkx>=3.2,<4.0
+matplotlib>=3.8,<4.0
+fpdf2>=2.7,<3.0
