@@ -1,22 +1,32 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Network } from "vis-network/peer/esm/vis-network";
 import "vis-network/styles/vis-network.css";
 import GraphParameters from "./GraphParameters";
 
+const API_URL = (process.env.REACT_APP_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const MAX_NODES = 100;
+
+function nodeLabel(index) {
+  let label = "";
+  let value = index;
+  do {
+    label = String.fromCharCode(65 + (value % 26)) + label;
+    value = Math.floor(value / 26) - 1;
+  } while (value >= 0);
+  return label;
+}
+
 function DataForm() {
   const [nodes, setNodes] = useState(["α", "ω"]);
-  const [graphData, setGraphData] = useState(
-    Array(2)
-      .fill()
-      .map(() => Array(2).fill(0))
-  );
+  const [graphData, setGraphData] = useState([[0, 0], [0, 0]]);
   const [maxFlow, setMaxFlow] = useState(null);
   const [steps, setSteps] = useState([]);
   const [residualGraph, setResidualGraph] = useState(null);
-  const [flows, setFlows] = useState(null); // 
+  const [flows, setFlows] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Paramètres personnalisables
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [nodeColor, setNodeColor] = useState("#062a7d");
   const [nodeSize, setNodeSize] = useState(10);
@@ -26,127 +36,126 @@ function DataForm() {
   const [fontFamily, setFontFamily] = useState("Arial");
 
   const networkRef = useRef(null);
+  const networkInstanceRef = useRef(null);
+
+  const clearResult = () => {
+    setMaxFlow(null);
+    setSteps([]);
+    setResidualGraph(null);
+    setFlows(null);
+  };
 
   const handleCellChange = (i, j, value) => {
-    const newGraphData = [...graphData];
-    newGraphData[i][j] = parseInt(value) || 0;
-    setGraphData(newGraphData);
+    const parsed = value === "" ? 0 : Number(value);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    setGraphData((current) =>
+      current.map((row, rowIndex) =>
+        rowIndex === i
+          ? row.map((cell, columnIndex) => (columnIndex === j ? parsed : cell))
+          : row
+      )
+    );
+    clearResult();
+    setErrorMessage("");
   };
 
   const addNode = () => {
-    const coreNodes = nodes.slice(1, -1);
-    const newChar = String.fromCharCode(65 + coreNodes.length);
-    const newNodes = ["α", ...coreNodes, newChar, "ω"];
-    setNodes(newNodes);
-
-    const newSize = newNodes.length;
-    const newGraphData = Array(newSize)
-      .fill()
-      .map(() => Array(newSize).fill(0));
-
-    for (let i = 0; i < graphData.length; i++) {
-      for (let j = 0; j < graphData[i].length; j++) {
-        newGraphData[i][j] = graphData[i][j];
-      }
+    if (nodes.length >= MAX_NODES) {
+      setErrorMessage(`La limite de ${MAX_NODES} nœuds est atteinte.`);
+      return;
     }
+
+    const internalCount = nodes.length - 2;
+    const newNodes = ["α", ...nodes.slice(1, -1), nodeLabel(internalCount), "ω"];
+    const newSize = newNodes.length;
+    const newGraphData = Array.from({ length: newSize }, (_, row) =>
+      Array.from({ length: newSize }, (_, column) =>
+        row < graphData.length && column < graphData.length
+          ? graphData[row][column]
+          : 0
+      )
+    );
+
+    setNodes(newNodes);
     setGraphData(newGraphData);
+    clearResult();
+    setErrorMessage("");
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setIsLoading(true);
+    setErrorMessage("");
 
     try {
-      const response = await axios.post("http://127.0.0.1:8000/process_data/", {
+      const response = await axios.post(`${API_URL}/process_data/`, {
         graph: graphData,
-        nodes: nodes,
-        source: "α",
-        sink: "ω",
+        nodes,
+        source: nodes[0],
+        sink: nodes[nodes.length - 1],
       });
 
-      if (response.data.max_flow !== undefined) {
-        setMaxFlow(response.data.max_flow);
-        setSteps(response.data.steps || []);
-        setResidualGraph(response.data.residual || null);
-        setFlows(response.data.flows || null); // 🆕 récupération du flot
-      } else {
-        setMaxFlow("Erreur : source ou sink invalide.");
-        setSteps([]);
-        setResidualGraph(null);
-        setFlows(null);
-      }
+      setMaxFlow(response.data.max_flow);
+      setSteps(response.data.steps || []);
+      setResidualGraph(response.data.residual || null);
+      setFlows(response.data.flows || null);
     } catch (error) {
-      console.error("Erreur lors de l'envoi des données", error);
+      const detail = error.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => item.msg).join(" ; ")
+        : typeof detail === "string"
+          ? detail
+          : error.response?.data?.error || error.message;
+      setErrorMessage(`Le calcul a échoué : ${message || "erreur inconnue"}`);
+      clearResult();
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const generateGraphData = (capacityResidual, flowMatrix) => {
-    const nodeArray = nodes.map((node) => {
-      if (node === "α")
-        return {
-          id: node,
-          label: node,
-          font: { family: fontFamily },
-          color: nodeColor,
-          size: nodeSize,
-          fixed: true,
-          x: -600,
-          y: 0,
-        };
-      if (node === "ω")
-        return {
-          id: node,
-          label: node,
-          font: { family: fontFamily },
-          color: nodeColor,
-          size: nodeSize,
-          fixed: true,
-          x: 300,
-          y: 0,
-        };
-      return {
-        id: node,
-        label: node,
-        font: { family: fontFamily },
-        color: nodeColor,
-        size: nodeSize,
-      };
-    });
+  const generateGraphData = () => {
+    const visNodes = nodes.map((node, index) => ({
+      id: node,
+      label: node,
+      font: { family: fontFamily },
+      color: nodeColor,
+      size: nodeSize,
+      ...(index === 0
+        ? { fixed: { x: true, y: true }, x: -600, y: 0 }
+        : index === nodes.length - 1
+          ? { fixed: { x: true, y: true }, x: 300, y: 0 }
+          : {}),
+    }));
 
-    const edgeArray = [];
-    for (let i = 0; i < graphData.length; i++) {
-      for (let j = 0; j < graphData[i].length; j++) {
-        if (graphData[i][j] > 0) {
-          const isSaturated =
-            capacityResidual &&
-            capacityResidual[i] &&
-            capacityResidual[i][j] === 0;
-
-          const flowSent =
-            flowMatrix && flowMatrix[i][j] > 0 ? flowMatrix[i][j] : 0;
-
-          edgeArray.push({
-            from: nodes[i],
-            to: nodes[j],
-            label: `${flowSent}/${graphData[i][j]}`,
-            font: { align: "middle" },
-            color: isSaturated ? "red" : edgeColor,
-            width: edgeWidth,
-            arrows: showArrows ? "to" : undefined,
-          });
-        }
+    const visEdges = [];
+    for (let i = 0; i < graphData.length; i += 1) {
+      for (let j = 0; j < graphData[i].length; j += 1) {
+        const capacity = graphData[i][j];
+        if (capacity <= 0) continue;
+        const flow = flows?.[i]?.[j] ?? 0;
+        const isSaturated = residualGraph?.[i]?.[j] <= 1e-12;
+        visEdges.push({
+          from: nodes[i],
+          to: nodes[j],
+          label: `${Number(flow.toFixed(4))}/${capacity}`,
+          font: { align: "middle" },
+          color: isSaturated ? "red" : edgeColor,
+          width: edgeWidth,
+          arrows: showArrows ? "to" : undefined,
+        });
       }
     }
-
-    return { nodes: nodeArray, edges: edgeArray };
+    return { nodes: visNodes, edges: visEdges };
   };
 
   useEffect(() => {
-    const container = networkRef.current;
-    const { nodes: visNodes, edges: visEdges } = generateGraphData(
-      residualGraph,
-      flows
-    );
-    const data = { nodes: visNodes, edges: visEdges };
+    if (!networkRef.current) return undefined;
+
+    if (networkInstanceRef.current) {
+      networkInstanceRef.current.destroy();
+      networkInstanceRef.current = null;
+    }
+
     const options = {
       layout: { improvedLayout: true },
       physics: {
@@ -172,7 +181,18 @@ function DataForm() {
       },
     };
 
-    new Network(container, data, options);
+    networkInstanceRef.current = new Network(
+      networkRef.current,
+      generateGraphData(),
+      options
+    );
+
+    return () => {
+      if (networkInstanceRef.current) {
+        networkInstanceRef.current.destroy();
+        networkInstanceRef.current = null;
+      }
+    };
   }, [
     graphData,
     nodes,
@@ -189,74 +209,80 @@ function DataForm() {
   return (
     <div style={styles.container}>
       <form onSubmit={handleSubmit} style={styles.form}>
-        <h3 style={styles.title}>Graph - Saisie des arcs</h3>
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th></th>
-              {nodes.map((node) => (
-                <th key={node}>{node}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {nodes.map((node, i) => (
-              <tr key={node}>
-                <th>{node}</th>
-                {nodes.map((_, j) => (
-                  <td key={j}>
-                    <input
-                      type="number"
-                      value={graphData[i][j]}
-                      onChange={(e) => handleCellChange(i, j, e.target.value)}
-                      style={styles.input}
-                    />
-                  </td>
-                ))}
+        <h3 style={styles.title}>Graphe - Saisie des arcs</h3>
+        <p style={styles.hint}>
+          Saisissez les capacités dans la matrice. La première ligne représente la source α
+          et la dernière le puits ω.
+        </p>
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">De / Vers</th>
+                {nodes.map((node) => <th scope="col" key={node}>{node}</th>)}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {nodes.map((node, i) => (
+                <tr key={node}>
+                  <th scope="row">{node}</th>
+                  {nodes.map((_, j) => (
+                    <td key={j}>
+                      <input
+                        aria-label={`Capacité de ${node} vers ${nodes[j]}`}
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={graphData[i][j]}
+                        onChange={(event) => handleCellChange(i, j, event.target.value)}
+                        style={styles.input}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: "10px",
-            marginTop: "10px",
-            flexWrap: "wrap",
-          }}
-        >
+        <div style={styles.actions}>
           <button type="button" onClick={addNode} style={styles.button}>
-            ➕ Ajouter un Nœud
+            ➕ Ajouter un nœud
           </button>
-          <button type="submit" style={styles.button}>
-            🔁 Lancer le calcul
+          <button type="submit" disabled={isLoading} style={styles.button}>
+            {isLoading ? "Calcul en cours…" : "🔁 Lancer le calcul"}
           </button>
         </div>
       </form>
 
+      {errorMessage && <p role="alert" style={styles.error}>{errorMessage}</p>}
+
       {maxFlow !== null && (
-        <div style={styles.result}>
-          <h2>Flot maximal :</h2>
-          <p>{maxFlow}</p>
-        </div>
+        <section aria-live="polite" style={styles.result}>
+          <h2>Flot maximal</h2>
+          <p>{Number(maxFlow.toFixed(4))}</p>
+        </section>
       )}
 
       {steps.length > 0 && (
-        <div style={styles.stepsContainer}>
-          <h3>Démarche du calcul :</h3>
+        <section style={styles.stepsContainer}>
+          <h3>Étapes du calcul</h3>
           <ol>
-            {steps.map((step, idx) => (
-              <li key={idx} style={styles.stepItem}>
-                <strong>Chemin :</strong> {step.path.join(" → ")} |{" "}
-                <strong>Flot :</strong> {step.flow}
+            {steps.map((step, index) => (
+              <li key={index} style={styles.stepItem}>
+                <strong>Chemin :</strong> {step.path.join(" → ")}{" "}
+                | <strong>Flot augmenté :</strong> {Number(step.flow.toFixed(4))}
               </li>
             ))}
           </ol>
-        </div>
+        </section>
       )}
 
-      <div style={styles.graphContainer} ref={networkRef}></div>
+      <div
+        aria-label="Visualisation du graphe"
+        style={styles.graphContainer}
+        ref={networkRef}
+      />
 
       <GraphParameters
         nodeColor={nodeColor}
@@ -282,33 +308,32 @@ const styles = {
   container: {
     fontFamily: "Segoe UI, sans-serif",
     padding: "30px 20px",
-    maxWidth: "80%",
-    margin: "auto",
+    maxWidth: "1100px",
+    width: "calc(100% - 40px)",
+    boxSizing: "border-box",
+    margin: "24px auto",
     backgroundColor: "#e5e5e5",
     borderRadius: "12px",
     boxShadow: "0 0 15px rgba(0,0,0,0.1)",
   },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "20px",
-  },
+  form: { display: "flex", flexDirection: "column", gap: "16px" },
+  hint: { margin: 0, color: "#444", lineHeight: 1.5 },
+  tableWrapper: { width: "100%", overflowX: "auto" },
   table: {
     width: "100%",
     borderCollapse: "collapse",
-    marginTop: "10px",
     backgroundColor: "#fff",
     border: "1px solid #ddd",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
   },
   input: {
     padding: "8px",
     borderRadius: "6px",
     border: "1px solid #5dade2",
     fontSize: "14px",
-    width: "100%",
+    width: "76px",
     boxSizing: "border-box",
   },
+  actions: { display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" },
   button: {
     padding: "12px 24px",
     backgroundColor: "#4a00e0",
@@ -317,20 +342,23 @@ const styles = {
     borderRadius: "8px",
     cursor: "pointer",
     fontWeight: "bold",
-    marginTop: "10px",
     fontSize: "16px",
-    transition: "all 0.3s ease",
-    width: "250px",
-    textAlign: "center",
   },
-
   result: {
-    marginTop: "30px",
+    marginTop: "24px",
     fontSize: "20px",
     backgroundColor: "#e6ffe6",
     padding: "15px 25px",
     borderRadius: "8px",
     border: "1px solid #b2ffb2",
+  },
+  error: {
+    marginTop: "18px",
+    padding: "12px 16px",
+    backgroundColor: "#ffe8e8",
+    color: "#8b1e1e",
+    border: "1px solid #e6aaaa",
+    borderRadius: "8px",
   },
   stepsContainer: {
     marginTop: "20px",
@@ -339,27 +367,21 @@ const styles = {
     borderRadius: "8px",
     border: "1px solid #ffe58f",
   },
-  stepItem: {
-    marginBottom: "8px",
-  },
+  stepItem: { marginBottom: "8px" },
   graphContainer: {
     width: "100%",
-    height: "700px",
-    marginTop: "40px",
+    height: "600px",
+    marginTop: "32px",
     backgroundColor: "#fff",
     border: "1px solid #ddd",
     borderRadius: "8px",
   },
   title: {
-    fontSize: "36px",
+    fontSize: "clamp(22px, 4vw, 30px)",
     fontWeight: "bold",
     textAlign: "center",
     color: "#4a00e0",
-    background: "linear-gradient(to right, #8e2de2, #4a00e0)",
-    WebkitBackgroundClip: "text",
-    WebkitTextFillColor: "transparent",
-    marginBottom: "30px",
-    textShadow: "1px 1px 2px rgba(0,0,0,0.1)",
+    margin: "0 0 8px",
   },
 };
 
