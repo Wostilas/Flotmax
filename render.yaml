@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: flotmax-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main_fastapi:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: CORS_ORIGINS
+        value: https://flotmax-web.onrender.com,http://localhost:3000,http://127.0.0.1:3000
+
+  - type: web
+    name: flotmax-web
+    runtime: static
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./build
+    envVars:
+      - key: REACT_APP_API_URL
+        value: https://flotmax-api.onrender.com
