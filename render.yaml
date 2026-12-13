@@ -12,10 +12,8 @@ services:
       - key: CORS_ORIGINS
         value: https://flotmax-web.onrender.com,http://localhost:3000,http://127.0.0.1:3000
 
-  - type: web
+  - type: static
     name: flotmax-web
-    runtime: static
-    plan: free
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./build
