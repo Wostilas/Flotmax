@@ -44,7 +44,7 @@ Le frontend utilise par défaut `http://127.0.0.1:8000`. Pour changer l'URL de l
 
 ```powershell
 pip install -r requirements.txt
-pytest -q
+python -m pytest -q
 ```
 
 ## Déploiement Render
