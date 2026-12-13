@@ -1,38 +1,60 @@
-.App {
-  text-align: center;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ink: #13243a;
+  --muted: #66758a;
+  --line: #e5ebf2;
+  --surface: #ffffff;
+  --canvas: #f4f7fb;
+  --navy: #102b4e;
+  --blue: #1769e0;
+  --cyan: #20b8c8;
+  --green: #138a67;
+  --shadow: 0 12px 36px rgba(24, 49, 79, .07);
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: 'DM Sans', sans-serif; }
+button, input, select { font: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(32, 184, 200, .35); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar { height: 72px; padding: 0 clamp(18px, 5vw, 76px); display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: #fff; font: 800 20px 'Manrope', sans-serif; background: linear-gradient(145deg, #1769e0, #20b8c8); box-shadow: 0 5px 12px rgba(23, 105, 224, .22); }
+.brand-name { font: 800 21px 'Manrope', sans-serif; letter-spacing: -.8px; }
+.brand-name span { color: var(--blue); }
+.topbar-meta { display: flex; align-items: center; gap: 9px; color: #738197; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.status-dot, .eyebrow span { width: 7px; height: 7px; border-radius: 50%; background: #18b887; box-shadow: 0 0 0 4px rgba(24, 184, 135, .12); }
+.main-content { width: min(1200px, calc(100% - 40px)); margin: 0 auto; flex: 1; }
+.hero { min-height: 230px; padding: 48px 8px 34px; display: flex; align-items: center; justify-content: space-between; gap: 32px; overflow: hidden; }
+.hero-copy { max-width: 650px; }
+.eyebrow { display: flex; align-items: center; gap: 10px; color: #55718f; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.eyebrow span { width: 6px; height: 6px; background: var(--cyan); box-shadow: none; }
+.hero h1 { margin: 13px 0 10px; font: 800 clamp(30px, 4.5vw, 46px)/1.12 'Manrope', sans-serif; letter-spacing: -1.8px; color: var(--navy); }
+.hero h1 span { color: var(--blue); }
+.hero p { max-width: 610px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.75; }
+.hero-visual { width: 230px; height: 132px; flex: 0 0 230px; position: relative; opacity: .95; }
+.hero-node { position: absolute; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; color: #fff; background: var(--blue); font-weight: 700; box-shadow: 0 4px 14px rgba(23,105,224,.2); }
+.node-a { left: 8px; top: 48px; background: var(--navy); }
+.node-b { left: 105px; top: 12px; background: var(--cyan); }
+.node-c { right: 8px; top: 48px; background: var(--navy); }
+.hero-edge { position: absolute; height: 3px; border-radius: 9px; background: #8ccbd6; transform-origin: left center; }
+.edge-one { left: 40px; top: 58px; width: 77px; transform: rotate(-21deg); }
+.edge-two { left: 135px; top: 34px; width: 77px; transform: rotate(21deg); }
+.hero-flow { position: absolute; color: #4b6c8d; font-size: 10px; font-weight: 700; background: #fff; padding: 3px 6px; border-radius: 5px; }
+.flow-one { left: 67px; top: 26px; }
+.flow-two { right: 58px; top: 27px; }
+.site-footer { min-height: 58px; margin-top: 42px; padding: 16px clamp(18px, 5vw, 76px); display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); color: #8996a8; background: #fff; font-size: 11px; }
+.site-footer > span:first-child { font-weight: 700; letter-spacing: .08em; }
+.footer-separator { color: #c4ccd6; padding: 0 6px; }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+@media (max-width: 700px) {
+  .topbar { height: 62px; }
+  .topbar-meta { font-size: 10px; }
+  .hero { min-height: auto; padding: 34px 2px 26px; }
+  .hero-visual { display: none; }
+  .hero p { font-size: 14px; }
+  .site-footer { align-items: flex-start; flex-direction: column; }
 }
