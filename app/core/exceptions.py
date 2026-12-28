@@ -1,7 +1,7 @@
 class FlotmaxError(Exception):
     """Base exception carrying a stable public error code."""
 
-    code = "FLOTM​​AX_ERROR"
+    code = "FLOT​​MAX_ERROR"
 
 
 class InvalidProblemError(FlotmaxError):
