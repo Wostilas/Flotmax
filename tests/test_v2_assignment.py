@@ -48,3 +48,26 @@ def test_unknown_problem_is_rejected():
         "problem_type": "unknown", "problem_version": "1.0", "data": {},
     })
     assert response.status_code == 422
+
+
+def test_v2_api_rejects_missing_key_in_production(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("FLOTMAX_API_KEY", raising=False)
+    response = client.post("/api/v1/optimization/solve", json={
+        "problem_type": "assignment", "problem_version": "1.0",
+        "data": {"items": [], "resources": []},
+    })
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "AUTH_NOT_CONFIGURED"
+
+
+def test_v2_api_requires_configured_service_key(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("FLOTMAX_API_KEY", "test-secret-key")
+    payload = {
+        "problem_type": "assignment", "problem_version": "1.0",
+        "data": {"items": [], "resources": []},
+    }
+    assert client.post("/api/v1/optimization/solve", json=payload).status_code == 401
+    response = client.post("/api/v1/optimization/solve", json=payload, headers={"X-API-Key": "test-secret-key"})
+    assert response.status_code == 200, response.text
