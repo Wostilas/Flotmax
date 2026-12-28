@@ -15,7 +15,7 @@ Interactive OpenAPI documentation is available at `/docs`.
 An item is indivisible: it is assigned to at most one resource. Its complete quantity consumes the resource capacity.
 
 ```bash
-curl -X POST "$FLO​​TMAX_API_URL/api/v1/optimization/solve" \
+curl -X POST "$FLOTMAX_API_URL/api/v1/optimization/solve" \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $FLOTMAX_API_KEY" \
   -d '{
