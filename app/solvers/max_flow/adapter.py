@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from math import isfinite
 from typing import Any
 
 from app.core.exceptions import InvalidProblemError
