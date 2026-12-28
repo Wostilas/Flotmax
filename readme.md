@@ -111,3 +111,8 @@ La matrice doit être carrée, sa taille doit correspondre au nombre de sommets 
 - Les graphes et résultats sont traités en mémoire ; aucune donnée n'est persistée.
 - Le service Render gratuit peut se mettre en veille après une période d'inactivité.
 - React Scripts 5 (Create React App) est conservé pour limiter l'ampleur de la migration ; une migration vers Vite pourra être planifiée séparément.
+
+
+## Flotmax V2
+
+The versioned generic optimization API supports Assignment 1.0 (OR-Tools CP-SAT) and Max Flow 1.0 (the existing Edmonds–Karp implementation). See [the API v1 guide](docs/api-v1.md) and the [technical design specification](spec.md).
