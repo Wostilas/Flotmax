@@ -29,7 +29,7 @@ class LegacyMaxFlowSolver(SolverInterface):
             raise InvalidProblemError("graph must be a square matrix matching nodes.")
         for row in graph:
             for value in row:
-                if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0 or value > 1_000_000_000_000:
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0 or value > 1_000_000_000_000:
                     raise InvalidProblemError("Capacities must be non-negative numbers no greater than 1e12.")
         if data["source"] not in nodes or data["sink"] not in nodes or data["source"] == data["sink"]:
             raise InvalidProblemError("source and sink must be distinct existing nodes.")
