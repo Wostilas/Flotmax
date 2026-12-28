@@ -177,3 +177,9 @@ async def process_data(data: DataInput):
         "residual": residual,
         "flows": flows,
     }
+
+
+# V2 is mounted separately; the legacy Max Flow routes and algorithm remain unchanged.
+from app.api.optimization import router as optimization_v1_router
+
+app.include_router(optimization_v1_router)
