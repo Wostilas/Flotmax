@@ -36,7 +36,7 @@ class OptimizationRequest(BaseModel):
 
 
 def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
-    configured_key = os.getenv("FLO​​TMAX_API_KEY")
+    configured_key = os.getenv("FLOTMAX_API_KEY")
     environment = os.getenv("APP_ENV", "development").lower()
     if not configured_key:
         if environment == "production":
