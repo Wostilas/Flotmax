@@ -183,3 +183,11 @@ async def process_data(data: DataInput):
 from app.api.optimization import router as optimization_v1_router
 
 app.include_router(optimization_v1_router)
+
+
+# Register the historical implementation through the V2 solver contract.
+from app.api.optimization import registry as optimization_registry, router as optimization_v1_router
+from app.solvers.max_flow.adapter import LegacyMaxFlowSolver
+
+optimization_registry.register(LegacyMaxFlowSolver(ford_fulkerson))
+app.include_router(optimization_v1_router)
