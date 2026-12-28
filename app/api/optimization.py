@@ -1,4 +1,7 @@
-from fastapi import APIRouter, HTTPException
+import hmac
+import os
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.exceptions import FlotmaxError
@@ -32,7 +35,18 @@ class OptimizationRequest(BaseModel):
     options: dict = Field(default_factory=dict)
 
 
-@router.post("/solve")
+def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
+    configured_key = os.getenv("FLO​​TMAX_API_KEY")
+    environment = os.getenv("APP_ENV", "development").lower()
+    if not configured_key:
+        if environment == "production":
+            raise HTTPException(status_code=503, detail={"code": "AUTH_NOT_CONFIGURED", "message": "The optimization API key is not configured."})
+        return
+    if not x_api_key or not hmac.compare_digest(x_api_key, configured_key):
+        raise HTTPException(status_code=401, detail={"code": "UNAUTHORIZED", "message": "A valid X-API-Key header is required."})
+
+
+@router.post("/solve", dependencies=[Depends(require_api_key)])
 def solve(request: OptimizationRequest):
     options = {**request.options, "time_limit_seconds": request.solver.time_limit_seconds, "random_seed": request.solver.random_seed}
     problem = OptimizationProblem(
