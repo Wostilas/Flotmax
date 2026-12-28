@@ -5,6 +5,8 @@ from app.core.exceptions import InvalidProblemError
 def validate_solution(problem: OptimizationProblem, solution: dict) -> bool:
     if problem.problem_type == "assignment":
         return _validate_assignment(problem, solution)
+    if problem.problem_type == "max_flow":
+        return _validate_max_flow(problem, solution)
     raise InvalidProblemError(f"No independent validator for {problem.problem_type}.")
 
 
@@ -33,3 +35,28 @@ def _validate_assignment(problem: OptimizationProblem, solution: dict) -> bool:
     expected_unassigned = sorted(set(items) - set(assigned))
     actual_unassigned = solution.get("unassigned_items")
     return sorted(actual_unassigned or []) == expected_unassigned
+
+
+def _validate_max_flow(problem: OptimizationProblem, solution: dict) -> bool:
+    import math
+
+    data = problem.data
+    graph = data["graph"]
+    nodes = data["nodes"]
+    flows = solution.get("flows")
+    value = solution.get("max_flow")
+    if not isinstance(flows, list) or len(flows) != len(nodes) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        return False
+    if any(not isinstance(row, list) or len(row) != len(nodes) for row in flows):
+        return False
+    for i, row in enumerate(flows):
+        for j, flow in enumerate(row):
+            if isinstance(flow, bool) or not isinstance(flow, (int, float)) or not math.isfinite(flow) or flow < -1e-8 or flow > graph[i][j] + 1e-8:
+                return False
+    source, sink = nodes.index(data["source"]), nodes.index(data["sink"])
+    for node in range(len(nodes)):
+        net_out = sum(flows[node]) - sum(flows[index][node] for index in range(len(nodes)))
+        expected = value if node == source else (-value if node == sink else 0.0)
+        if abs(net_out - expected) > 1e-7:
+            return False
+    return True
