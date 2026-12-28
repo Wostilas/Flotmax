@@ -53,7 +53,22 @@ def _validate_max_flow(problem: OptimizationProblem, solution: dict) -> bool:
         for j, flow in enumerate(row):
             if isinstance(flow, bool) or not isinstance(flow, (int, float)) or not math.isfinite(flow) or flow < -1e-8 or flow > graph[i][j] + 1e-8:
                 return False
+    residual = solution.get("residual")
+    if not isinstance(residual, list) or len(residual) != len(nodes) or any(not isinstance(row, list) or len(row) != len(nodes) for row in residual):
+        return False
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < -1e-8 for row in residual for value in row):
+        return False
     source, sink = nodes.index(data["source"]), nodes.index(data["sink"])
+    reachable = {source}
+    queue = [source]
+    while queue:
+        current = queue.pop(0)
+        for neighbor, remaining in enumerate(residual[current]):
+            if remaining > 1e-12 and neighbor not in reachable:
+                reachable.add(neighbor)
+                queue.append(neighbor)
+    if sink in reachable:
+        return False
     for node in range(len(nodes)):
         net_out = sum(flows[node]) - sum(flows[index][node] for index in range(len(nodes)))
         expected = value if node == source else (-value if node == sink else 0.0)
