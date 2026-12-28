@@ -48,7 +48,9 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
 
 @router.post("/solve", dependencies=[Depends(require_api_key)])
 def solve(request: OptimizationRequest):
-    options = {**request.options, "time_limit_seconds": request.solver.time_limit_seconds, "random_seed": request.solver.random_seed}
+    if request.options:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_REQUEST", "message": "The options object must be empty in API v1; solver options belong in the solver object."})
+    options = {"time_limit_seconds": request.solver.time_limit_seconds, "random_seed": request.solver.random_seed}
     problem = OptimizationProblem(
         problem_type=request.problem_type, problem_version=request.problem_version,
         data=request.data, constraints=request.constraints,
