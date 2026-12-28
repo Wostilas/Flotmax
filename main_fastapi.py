@@ -25,8 +25,8 @@ def configured_origins() -> list[str]:
 
 app = FastAPI(
     title="Flotmax API",
-    description="API de calcul du flot maximal dans un graphe orienté.",
-    version="1.0.0",
+    description="Moteur générique d’optimisation : Max Flow et affectation.",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -34,7 +34,7 @@ app.add_middleware(
     allow_origins=configured_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 
 
