@@ -179,12 +179,6 @@ async def process_data(data: DataInput):
     }
 
 
-# V2 is mounted separately; the legacy Max Flow routes and algorithm remain unchanged.
-from app.api.optimization import router as optimization_v1_router
-
-app.include_router(optimization_v1_router)
-
-
 # Register the historical implementation through the V2 solver contract.
 from app.api.optimization import registry as optimization_registry, router as optimization_v1_router
 from app.solvers.max_flow.adapter import LegacyMaxFlowSolver
