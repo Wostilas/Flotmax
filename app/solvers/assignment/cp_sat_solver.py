@@ -30,7 +30,7 @@ class CpSatAssignmentSolver(SolverInterface):
             identifier, quantity = item["id"], item["quantity"]
             if not isinstance(identifier, str) or not identifier.strip() or identifier in item_ids:
                 raise InvalidProblemError("Item identifiers must be unique non-empty strings.")
-            if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+            if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0 or quantity > 1_000_000_000_000:
                 raise InvalidProblemError("Item quantity must be a positive integer.")
             item_ids.add(identifier)
         for resource in resources:
@@ -39,7 +39,7 @@ class CpSatAssignmentSolver(SolverInterface):
             identifier, capacity = resource["id"], resource["capacity"]
             if not isinstance(identifier, str) or not identifier.strip() or identifier in resource_ids:
                 raise InvalidProblemError("Resource identifiers must be unique non-empty strings.")
-            if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 0:
+            if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 0 or capacity > 1_000_000_000_000:
                 raise InvalidProblemError("Resource capacity must be a non-negative integer.")
             resource_ids.add(identifier)
         pairs = data.get("eligible_pairs")
@@ -60,8 +60,9 @@ class CpSatAssignmentSolver(SolverInterface):
         weights = primary.get("weights", {})
         if not weights or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) or v < 0 for v in weights.values()):
             raise InvalidProblemError("Objective weights must be finite non-negative numbers.")
-        if sum(weights.values()) <= 0:
-            raise InvalidProblemError("At least one objective weight must be positive.")
+        weight_total = sum(weights.values())
+        if not isfinite(weight_total) or weight_total <= 0:
+            raise InvalidProblemError("The sum of objective weights must be finite and positive.")
         if problem.options and set(problem.options) - {"time_limit_seconds", "random_seed"}:
             raise InvalidProblemError("Unsupported solver options.")
         limit = problem.options.get("time_limit_seconds", 30)
